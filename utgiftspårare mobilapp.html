@@ -1,0 +1,2560 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Utgiftsspårare</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%232E8B57'/><text x='50' y='35' font-size='25' text-anchor='middle'>🛒</text><text x='50' y='70' font-size='25' text-anchor='middle'>💰</text></svg>">
+    
+    <style>
+        /* Grundläggande reset och bas-stilar */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8f5e8 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        /* Huvudcontainer */
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        /* Header med app-ikon och månadssumma */
+        .header {
+            background: linear-gradient(135deg, #2E8B57 0%, #3CB371 100%);
+            color: white;
+            padding: 1rem;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .app-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .app-icon h1 {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .app-icon .icons {
+            font-size: 1.5rem;
+        }
+
+        .monthly-total {
+            font-size: 1.1rem;
+            font-weight: 600;
+            opacity: 0.95;
+        }
+
+        .monthly-total .amount {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        /* Menyknapp */
+        .menu-button {
+            display: none; /* Gömd eftersom meny är borttagen */
+        }
+
+        .menu-container {
+            display: none; /* Gömd eftersom meny är borttagen */
+        }
+
+        /* Bekräftelsedialog för rensa alla */
+        .clear-all-dialog {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            z-index: 3000;
+            width: 90%;
+            max-width: 400px;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .clear-all-dialog.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .clear-all-dialog-header {
+            padding: 1.5rem 1.5rem 1rem;
+            text-align: center;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .clear-all-dialog-header h4 {
+            color: #dc3545;
+            margin: 0;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .clear-all-dialog-body {
+            padding: 1rem 1.5rem 1.5rem;
+        }
+
+        .clear-all-dialog-body p {
+            margin-bottom: 1rem;
+            line-height: 1.5;
+            color: #555;
+            text-align: center;
+        }
+
+        .clear-all-info {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+            color: #856404;
+            text-align: center;
+        }
+
+        .clear-all-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .clear-all-btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .clear-all-btn.cancel {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        .clear-all-btn.cancel:hover {
+            background: #eeeeee;
+        }
+
+        .clear-all-btn.confirm {
+            background: #dc3545;
+            color: white;
+        }
+
+        .clear-all-btn.confirm:hover {
+            background: #c82333;
+            transform: translateY(-1px);
+        }
+
+        .clear-all-btn:active {
+            transform: translateY(0);
+        }
+
+        .menu-button:hover {
+            background-color: rgba(255,255,255,0.1);
+        }
+
+        /* Fliknavigering */
+        .tab-navigation {
+            background: white;
+            display: flex;
+            border-bottom: 1px solid #e0e0e0;
+            position: sticky;
+            top: 80px;
+            z-index: 90;
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 1rem;
+            background: none;
+            border: none;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            color: #666;
+        }
+
+        .tab-button.active {
+            color: #2E8B57;
+            font-weight: 600;
+        }
+
+        .tab-button.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(135deg, #2E8B57 0%, #3CB371 100%);
+            border-radius: 2px 2px 0 0;
+        }
+
+        .tab-button:active {
+            transform: scale(0.98);
+        }
+
+        /* Huvudinnehåll */
+        .main-content {
+            padding: 1rem;
+            padding-bottom: 6rem; /* Plats för flytande knapp */
+            min-height: calc(100vh - 140px);
+        }
+
+        /* Tab-innehåll */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Placeholder-innehåll för flikarna */
+        .expenses-tab {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+        }
+
+        .expenses-tab h2 {
+            color: #2E8B57;
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+
+        .expenses-tab p {
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+
+        .summary-tab {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+        }
+
+        .summary-tab h2 {
+            color: #2E8B57;
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+
+        /* Flytande plusknapp */
+        .floating-add-button {
+            position: fixed;
+            bottom: 2rem;
+            right: 50%;
+            transform: translateX(calc(50% - 1rem));
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #2E8B57 0%, #3CB371 100%);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(46, 139, 87, 0.4);
+            z-index: 1000;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .floating-add-button:active {
+            transform: translateX(calc(50% - 1rem)) scale(0.95);
+        }
+
+        .floating-add-button:hover {
+            box-shadow: 0 6px 25px rgba(46, 139, 87, 0.5);
+        }
+
+        /* Dölj plusknapp på sammanfattningssidan */
+        .summary-active .floating-add-button {
+            display: none;
+        }
+
+        /* Responsiv design */
+        @media (max-width: 480px) {
+            .app-container {
+                max-width: 100%;
+            }
+            
+            .header {
+                padding: 0.75rem;
+            }
+            
+            .clear-all-button {
+                top: 0.75rem;
+                right: 0.75rem;
+                width: 36px;
+                height: 36px;
+                font-size: 1.1rem;
+            }
+            
+            .main-content {
+                padding: 0.75rem;
+            }
+            
+            .floating-add-button {
+                right: 1rem;
+                transform: none;
+            }
+            
+            .floating-add-button:active {
+                transform: scale(0.95);
+            }
+            
+            .clear-all-dialog {
+                width: 95%;
+                max-width: none;
+            }
+            
+            .clear-all-buttons {
+                flex-direction: column;
+                gap: 0.75rem;
+            }
+        }
+
+        /* Touch-optimering */
+        button, .tab-button {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        /* Smooth scrolling */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Modal overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(2px);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Modal container */
+        .modal {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%) translateY(100%);
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            border-radius: 20px 20px 0 0;
+            z-index: 2001;
+            transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal.active {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Modal header */
+        .modal-header {
+            padding: 1.5rem 1.5rem 1rem;
+            border-bottom: 1px solid #f0f0f0;
+            text-align: center;
+            position: relative;
+        }
+
+        .modal-header h3 {
+            color: #2E8B57;
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: #999;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+
+        .modal-close:hover {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        /* Modal body */
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        /* Form styling */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s;
+            background: #fafafa;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #3CB371;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(60, 179, 113, 0.1);
+        }
+
+        /* Kategori-input med autocomplete */
+        .category-input-container {
+            position: relative;
+        }
+
+        .category-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 2px solid #3CB371;
+            border-top: none;
+            border-radius: 0 0 12px 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 10;
+            display: none;
+        }
+
+        .category-dropdown.show {
+            display: block;
+        }
+
+        .category-option {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-size: 0.95rem;
+        }
+
+        .category-option:hover,
+        .category-option.highlighted {
+            background: #f0f8f0;
+        }
+
+        .category-option:active {
+            background: #e8f5e8;
+        }
+
+        /* Button styling */
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 1rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2E8B57 0%, #3CB371 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(46, 139, 87, 0.3);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #666;
+            border: 1px solid #e0e0e0;
+        }
+
+        .btn-secondary:hover {
+            background: #eeeeee;
+            color: #555;
+        }
+
+        .btn-secondary:active {
+            background: #e8e8e8;
+        }
+
+        /* Responsiv modal */
+        @media (max-width: 480px) {
+            .modal {
+                width: 100%;
+                border-radius: 20px 20px 0 0;
+            }
+            
+            .modal-header, .modal-body {
+                padding: 1rem;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+        }
+
+        /* Utgiftslista styling */
+        .expenses-list {
+            padding: 1rem 0;
+        }
+
+        .expense-item {
+            background: white;
+            border-radius: 12px;
+            margin-bottom: 0.75rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            transition: all 0.3s;
+            border: 1px solid #f0f0f0;
+        }
+
+        .expense-item:hover {
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .expense-item:active {
+            transform: translateY(0);
+        }
+
+        .expense-summary {
+            padding: 1rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+
+        .expense-info {
+            flex: 1;
+        }
+
+        .expense-category {
+            font-weight: 600;
+            color: #333;
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .expense-date {
+            color: #666;
+            font-size: 0.85rem;
+        }
+
+        .expense-amount {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #2E8B57;
+        }
+
+        .expense-actions {
+            display: none;
+            padding: 0 1rem 1rem;
+            border-top: 1px solid #f5f5f5;
+            animation: slideDown 0.3s ease;
+        }
+
+        .expense-item.expanded .expense-actions {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                max-height: 0;
+                padding: 0 1rem;
+            }
+            to {
+                opacity: 1;
+                max-height: 100px;
+                padding: 0 1rem 1rem;
+            }
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .action-btn.edit {
+            background: #e8f5e8;
+            color: #2E8B57;
+            border: 1px solid #3CB371;
+        }
+
+        .action-btn.edit:hover {
+            background: #d4f4d4;
+            transform: translateY(-1px);
+        }
+
+        .action-btn.delete {
+            background: #ffeaea;
+            color: #dc3545;
+            border: 1px solid #f5c6cb;
+        }
+
+        .action-btn.delete:hover {
+            background: #ffdddd;
+            transform: translateY(-1px);
+        }
+
+        .action-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Tom lista styling */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #666;
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        .empty-state h3 {
+            color: #2E8B57;
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+
+        .empty-state p {
+            margin-bottom: 0.75rem;
+            line-height: 1.5;
+        }
+
+        .empty-state-highlight {
+            background: linear-gradient(135deg, #2E8B57 0%, #3CB371 100%);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        /* Bekräftelsedialog */
+        .confirm-dialog {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            z-index: 3000;
+            width: 90%;
+            max-width: 400px;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .confirm-dialog.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .confirm-dialog-header {
+            padding: 1.5rem 1.5rem 1rem;
+            text-align: center;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .confirm-dialog-header h4 {
+            color: #dc3545;
+            margin: 0;
+            font-size: 1.1rem;
+        }
+
+        .confirm-dialog-body {
+            padding: 1rem 1.5rem 1.5rem;
+        }
+
+        .confirm-dialog-body p {
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+            color: #555;
+        }
+
+        .confirm-dialog-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .confirm-btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .confirm-btn.cancel {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        .confirm-btn.cancel:hover {
+            background: #eeeeee;
+        }
+
+        .confirm-btn.confirm {
+            background: #dc3545;
+            color: white;
+        }
+
+        .confirm-btn.confirm:hover {
+            background: #c82333;
+            transform: translateY(-1px);
+        }
+
+        /* Responsive justeringar för utgiftslista */
+        @media (max-width: 480px) {
+            .expenses-list {
+                padding: 0.5rem 0;
+            }
+            
+            .expense-item {
+                margin-bottom: 0.5rem;
+                border-radius: 8px;
+            }
+            
+            .expense-summary {
+                padding: 0.75rem;
+            }
+            
+            .expense-actions {
+                padding: 0 0.75rem 0.75rem;
+            }
+            
+            .action-buttons {
+                gap: 0.5rem;
+            }
+            
+            .empty-state {
+                padding: 2rem 1rem;
+            }
+            
+            .empty-state-icon {
+                font-size: 3rem;
+            }
+        }
+
+        /* Sammanfattningsvy styling */
+        .summary-content {
+            padding: 1rem 0;
+        }
+
+        .filter-section {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border: 1px solid #f0f0f0;
+        }
+
+        .filter-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+        }
+
+        .filter-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .filter-btn {
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .filter-btn:hover {
+            border-color: #3CB371;
+            background: #f8fcf8;
+        }
+
+        .filter-btn.active {
+            border-color: #3CB371;
+            background: linear-gradient(135deg, #2E8B57 0%, #3CB371 100%);
+            color: white;
+        }
+
+        .filter-btn:active {
+            transform: scale(0.98);
+        }
+
+        .custom-date-range {
+            display: none;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+
+        .custom-date-range.show {
+            display: grid;
+        }
+
+        .date-input {
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            transition: border-color 0.3s;
+        }
+
+        .date-input:focus {
+            outline: none;
+            border-color: #3CB371;
+        }
+
+        .summary-stats {
+            background: linear-gradient(135deg, #2E8B57 0%, #3CB371 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .summary-stats h3 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .summary-total {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .summary-period {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .categories-list {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border: 1px solid #f0f0f0;
+        }
+
+        .categories-header {
+            padding: 1rem;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            font-weight: 600;
+            color: #333;
+            font-size: 0.95rem;
+        }
+
+        .category-item {
+            padding: 1rem;
+            border-bottom: 1px solid #f5f5f5;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.2s;
+        }
+
+        .category-item:last-child {
+            border-bottom: none;
+        }
+
+        .category-item:hover {
+            background: #f8fcf8;
+        }
+
+        .category-info {
+            flex: 1;
+        }
+
+        .category-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 0.25rem;
+        }
+
+        .category-count {
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .category-amount {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #2E8B57;
+        }
+
+        .category-bar {
+            width: 100%;
+            height: 4px;
+            background: #f0f0f0;
+            border-radius: 2px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+
+        .category-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2E8B57 0%, #3CB371 100%);
+            border-radius: 2px;
+            transition: width 0.6s ease;
+        }
+
+        .category-percentage {
+            font-size: 0.8rem;
+            color: #2E8B57;
+            font-weight: 600;
+            margin-top: 0.25rem;
+        }
+
+        .summary-empty {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #666;
+        }
+
+        .summary-empty-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        .summary-empty h3 {
+            color: #2E8B57;
+            margin-bottom: 1rem;
+        }
+
+        /* Responsiv sammanfattning */
+        @media (max-width: 480px) {
+            .filter-buttons {
+                grid-template-columns: 1fr;
+                gap: 0.5rem;
+            }
+            
+            .custom-date-range {
+                grid-template-columns: 1fr;
+            }
+            
+            .summary-total {
+                font-size: 1.75rem;
+            }
+            
+            .category-item {
+                padding: 0.75rem;
+            }
+        }
+
+        /* Utfällbar meny styling */
+        .menu-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            border: 1px solid #e0e0e0;
+            min-width: 200px;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .menu-dropdown.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+            pointer-events: all;
+        }
+
+        .menu-item {
+            padding: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.95rem;
+            border-bottom: 1px solid #f5f5f5;
+            position: relative;
+            z-index: 1001;
+            pointer-events: all;
+        }
+
+        .menu-item:last-child {
+            border-bottom: none;
+        }
+
+        .menu-item:hover {
+            background: #f8fcf8;
+        }
+
+        .menu-item:active {
+            background: #f0f8f0;
+        }
+
+        .menu-item.export {
+            color: #2E8B57;
+        }
+
+        .menu-item.delete {
+            color: #dc3545;
+        }
+
+        .menu-item-icon {
+            font-size: 1.1rem;
+            width: 20px;
+            text-align: center;
+        }
+
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 999;
+            background: transparent;
+            display: none;
+        }
+
+        .menu-overlay.show {
+            display: block;
+        }
+
+        /* Verbesserte Bestätigungsdialoger */
+        .advanced-confirm-dialog {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            z-index: 3500;
+            width: 90%;
+            max-width: 450px;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .advanced-confirm-dialog.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .advanced-confirm-header {
+            padding: 1.5rem 1.5rem 1rem;
+            text-align: center;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .advanced-confirm-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .advanced-confirm-header h4 {
+            margin: 0;
+            font-size: 1.2rem;
+            color: #333;
+        }
+
+        .advanced-confirm-body {
+            padding: 1rem 1.5rem 1.5rem;
+        }
+
+        .warning-list {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+            color: #856404;
+        }
+
+        .warning-list ul {
+            margin: 0.5rem 0 0 0;
+            padding-left: 1.5rem;
+        }
+
+        .warning-list li {
+            margin-bottom: 0.25rem;
+        }
+
+        .advanced-confirm-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .advanced-btn {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .advanced-btn.cancel {
+            background: #f8f9fa;
+            color: #6c757d;
+            border: 1px solid #dee2e6;
+        }
+
+        .advanced-btn.cancel:hover {
+            background: #e9ecef;
+            color: #5a6268;
+        }
+
+        .advanced-btn.danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .advanced-btn.danger:hover {
+            background: #c82333;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);
+        }
+
+        .advanced-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Loading state för export */
+        .btn-loading {
+            position: relative;
+            color: transparent;
+        }
+
+        .btn-loading::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top: 2px solid currentColor;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        /* Responsiv meny */
+        @media (max-width: 480px) {
+            .menu-dropdown {
+                right: 0.5rem;
+                min-width: 180px;
+            }
+            
+            .advanced-confirm-dialog {
+                width: 95%;
+                max-width: none;
+            }
+            
+            .advanced-confirm-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header med app-ikon och månadssumma -->
+        <header class="header">
+            <div class="app-icon">
+                <span class="icons">🛒💰</span>
+                <h1>Utgiftsspårare</h1>
+            </div>
+            
+            <div class="monthly-total">
+                Denna månad: <span class="amount">0 kr</span>
+            </div>
+        </header>
+
+        <!-- Fliknavigering -->
+        <nav class="tab-navigation">
+            <button class="tab-button active" onclick="switchTab('expenses')">
+                Utgifter
+            </button>
+            <button class="tab-button" onclick="switchTab('summary')">
+                Sammanfattning
+            </button>
+        </nav>
+
+        <!-- Huvudinnehåll -->
+        <main class="main-content">
+            <!-- Utgifter-fliken -->
+            <div id="expenses-tab" class="tab-content active">
+                <!-- Utgiftslista kommer att fyllas dynamiskt -->
+            </div>
+
+            <!-- Sammanfattning-fliken -->
+            <div id="summary-tab" class="tab-content">
+                <!-- Sammanfattning kommer att fyllas dynamiskt -->
+            </div>
+        </main>
+
+        <!-- Flytande plusknapp -->
+        <button class="floating-add-button" onclick="openAddExpenseForm()">
+            +
+        </button>
+
+        <!-- Modal för utgiftsregistrering -->
+        <div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+            <div class="modal" id="expense-modal">
+                <div class="modal-header">
+                    <h3>Lägg till utgift</h3>
+                    <button class="modal-close" onclick="closeAddExpenseForm()">×</button>
+                </div>
+                
+                <div class="modal-body">
+                    <form id="expense-form" onsubmit="saveExpense(event)">
+                        <!-- Datum -->
+                        <div class="form-group">
+                            <label class="form-label" for="expense-date">Datum</label>
+                            <input type="date" id="expense-date" class="form-input" required>
+                        </div>
+
+                        <!-- Kategori med autocomplete -->
+                        <div class="form-group">
+                            <label class="form-label" for="expense-category">Kategori</label>
+                            <div class="category-input-container">
+                                <input 
+                                    type="text" 
+                                    id="expense-category" 
+                                    class="form-input" 
+                                    placeholder="Skriv eller välj kategori..." 
+                                    autocomplete="off"
+                                    oninput="handleCategoryInput(event)"
+                                    onfocus="showCategoryDropdown()"
+                                    onblur="hideCategoryDropdown()"
+                                    required
+                                >
+                                <div class="category-dropdown" id="category-dropdown">
+                                    <!-- Kategorier läggs till dynamiskt -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Belopp -->
+                        <div class="form-group">
+                            <label class="form-label" for="expense-amount">Belopp (kr)</label>
+                            <input 
+                                type="number" 
+                                id="expense-amount" 
+                                class="form-input" 
+                                placeholder="0.00"
+                                step="0.01"
+                                min="0"
+                                required
+                            >
+                        </div>
+
+                        <!-- Knappar -->
+                        <div class="button-group">
+                            <button type="button" class="btn btn-secondary" onclick="closeAddExpenseForm()">
+                                Avbryt
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                Spara utgift
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bekräftelsedialog för radering -->
+        <div class="modal-overlay" id="confirm-overlay" onclick="closeConfirmDialog()">
+            <div class="confirm-dialog" id="confirm-dialog">
+                <div class="confirm-dialog-header">
+                    <h4>Radera utgift?</h4>
+                </div>
+                <div class="confirm-dialog-body">
+                    <p>Är du säker på att du vill radera denna utgift? Denna åtgärd kan inte ångras.</p>
+                    <div class="confirm-dialog-buttons">
+                        <button class="confirm-btn cancel" onclick="closeConfirmDialog()">Avbryt</button>
+                        <button class="confirm-btn confirm" onclick="confirmDeleteExpense()">Radera</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Datahantering och localStorage för utgiftsspårare
+
+        // Fördefinierade kategorier enligt specifikation
+        const DEFAULT_CATEGORIES = [
+            'Mat & Livsmedel',
+            'Transport', 
+            'Boende',
+            'Nöje & Fritid',
+            'Kläder & Skor',
+            'Hälsa & Hygien',
+            'Övrigt'
+        ];
+
+        let expenses = [];
+        let customCategories = [...DEFAULT_CATEGORIES];
+        let currentEditingExpense = null;
+        let expenseToDelete = null; // För raderingsdialog
+        let currentFilter = 'month'; // Aktuellt filter för sammanfattning
+        let customDateRange = { start: '', end: '' }; // Anpassat datumintervall
+
+        // ===== DATAHANTERING OCH LOCALSTORAGE =====
+
+        // Ladda data från localStorage
+        function loadDataFromStorage() {
+            try {
+                // Ladda utgifter
+                const storedExpenses = localStorage.getItem('expenseData');
+                if (storedExpenses) {
+                    expenses = JSON.parse(storedExpenses);
+                    console.log('Laddade utgifter från localStorage:', expenses.length, 'st');
+                } else {
+                    expenses = [];
+                }
+
+                // Ladda anpassade kategorier
+                const storedCategories = localStorage.getItem('customCategories');
+                if (storedCategories) {
+                    const loadedCategories = JSON.parse(storedCategories);
+                    // Kombinera standard och anpassade kategorier
+                    const allCategories = [...DEFAULT_CATEGORIES];
+                    loadedCategories.forEach(cat => {
+                        if (!allCategories.includes(cat)) {
+                            allCategories.push(cat);
+                        }
+                    });
+                    customCategories = allCategories;
+                    console.log('Laddade kategorier:', customCategories.length, 'st');
+                } else {
+                    customCategories = [...DEFAULT_CATEGORIES];
+                }
+            } catch (error) {
+                console.error('Fel vid laddning från localStorage:', error);
+                expenses = [];
+                customCategories = [...DEFAULT_CATEGORIES];
+            }
+        }
+
+        // Spara data till localStorage
+        function saveDataToStorage() {
+            try {
+                // Spara utgifter
+                localStorage.setItem('expenseData', JSON.stringify(expenses));
+                
+                // Spara endast anpassade kategorier (inte standard-kategorierna)
+                const customOnly = customCategories.filter(cat => !DEFAULT_CATEGORIES.includes(cat));
+                localStorage.setItem('customCategories', JSON.stringify(customOnly));
+                
+                console.log('Data sparad till localStorage');
+            } catch (error) {
+                console.error('Fel vid sparning till localStorage:', error);
+                alert('Kunde inte spara data. Kontrollera att webbläsaren stöder localStorage.');
+            }
+        }
+
+        // ===== CRUD-OPERATIONER FÖR UTGIFTER =====
+
+        // Skapa/uppdatera utgift
+        function saveExpenseToData(expenseData) {
+            if (currentEditingExpense) {
+                // Uppdatera befintlig utgift
+                const index = expenses.findIndex(exp => exp.id === currentEditingExpense.id);
+                if (index !== -1) {
+                    expenses[index] = { ...expenseData, id: currentEditingExpense.id };
+                    console.log('Utgift uppdaterad:', expenses[index]);
+                }
+            } else {
+                // Skapa ny utgift - lägg till i början av arrayen för att den ska visas överst
+                const newExpense = {
+                    ...expenseData,
+                    id: Date.now()
+                };
+                expenses.unshift(newExpense); // unshift() lägger till i början istället för push()
+                console.log('Ny utgift skapad och tillagd överst:', newExpense);
+            }
+            
+            // Sortera utgifter efter datum (nyast först) för att säkerställa korrekt ordning
+            expenses.sort((a, b) => {
+                const dateA = new Date(a.date);
+                const dateB = new Date(b.date);
+                
+                // Om samma datum, sortera efter ID (nyast först)
+                if (dateA.getTime() === dateB.getTime()) {
+                    return b.id - a.id;
+                }
+                
+                // Annars sortera efter datum (nyast först)
+                return dateB - dateA;
+            });
+            
+            saveDataToStorage();
+            return true;
+        }
+
+        // Ta bort utgift
+        function deleteExpense(expenseId) {
+            const index = expenses.findIndex(exp => exp.id === expenseId);
+            if (index !== -1) {
+                const deletedExpense = expenses.splice(index, 1)[0];
+                saveDataToStorage();
+                console.log('Utgift raderad:', deletedExpense);
+                return true;
+            }
+            return false;
+        }
+
+        // Hämta utgift med ID
+        function getExpenseById(expenseId) {
+            return expenses.find(exp => exp.id === expenseId);
+        }
+
+        // ===== DATAVALIDERING =====
+
+        // Validera utgiftsdata
+        function validateExpenseData(date, category, amount) {
+            const errors = [];
+            
+            // Validera datum
+            if (!date || !date.trim()) {
+                errors.push('Datum måste anges');
+            } else {
+                const expenseDate = new Date(date);
+                const today = new Date();
+                today.setHours(23, 59, 59, 999); // Tillåt dagens datum
+                
+                if (isNaN(expenseDate.getTime())) {
+                    errors.push('Ogiltigt datum');
+                } else if (expenseDate > today) {
+                    errors.push('Datum kan inte vara i framtiden');
+                }
+            }
+            
+            // Validera kategori
+            if (!category || !category.trim()) {
+                errors.push('Kategori måste anges');
+            } else if (category.trim().length > 50) {
+                errors.push('Kategori kan max vara 50 tecken');
+            }
+            
+            // Validera belopp
+            if (!amount && amount !== 0) {
+                errors.push('Belopp måste anges');
+            } else {
+                const numAmount = parseFloat(amount);
+                if (isNaN(numAmount) || numAmount <= 0) {
+                    errors.push('Belopp måste vara ett positivt tal');
+                } else if (numAmount > 1000000) {
+                    errors.push('Belopp kan max vara 1 000 000 kr');
+                }
+            }
+            
+            return errors;
+        }
+
+        // ===== BERÄKNINGAR =====
+
+        // Beräkna månadssumma
+        function calculateMonthlyTotal(year = null, month = null) {
+            const now = new Date();
+            const targetYear = year || now.getFullYear();
+            const targetMonth = month || now.getMonth() + 1;
+            
+            return expenses
+                .filter(expense => {
+                    const expenseDate = new Date(expense.date);
+                    return expenseDate.getFullYear() === targetYear && 
+                           (expenseDate.getMonth() + 1) === targetMonth;
+                })
+                .reduce((total, expense) => total + expense.amount, 0);
+        }
+
+        // Beräkna summa för datumintervall
+        function calculateTotalForPeriod(startDate, endDate) {
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            end.setHours(23, 59, 59, 999); // Inkludera hela slutdagen
+            
+            return expenses
+                .filter(expense => {
+                    const expenseDate = new Date(expense.date);
+                    return expenseDate >= start && expenseDate <= end;
+                })
+                .reduce((total, expense) => total + expense.amount, 0);
+        }
+
+        // Hämta utgifter för vald filterperiod
+        function getExpensesForCurrentFilter() {
+            const now = new Date();
+            let startDate, endDate;
+            
+            switch (currentFilter) {
+                case 'week':
+                    // Denna vecka (måndag till söndag)
+                    const mondayOfWeek = new Date(now);
+                    const dayOfWeek = now.getDay();
+                    const daysToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1; // Söndag = 0
+                    mondayOfWeek.setDate(now.getDate() - daysToMonday);
+                    mondayOfWeek.setHours(0, 0, 0, 0);
+                    
+                    startDate = mondayOfWeek;
+                    endDate = new Date(now);
+                    endDate.setHours(23, 59, 59, 999);
+                    break;
+                    
+                case 'month':
+                    // Denna månad
+                    startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+                    endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                    endDate.setHours(23, 59, 59, 999);
+                    break;
+                    
+                case 'last30':
+                    // Senaste 30 dagarna
+                    startDate = new Date(now);
+                    startDate.setDate(now.getDate() - 29);
+                    startDate.setHours(0, 0, 0, 0);
+                    endDate = new Date(now);
+                    endDate.setHours(23, 59, 59, 999);
+                    break;
+                    
+                case 'custom':
+                    // Anpassat datumintervall
+                    if (!customDateRange.start || !customDateRange.end) {
+                        return [];
+                    }
+                    startDate = new Date(customDateRange.start);
+                    endDate = new Date(customDateRange.end);
+                    endDate.setHours(23, 59, 59, 999);
+                    break;
+                    
+                default:
+                    return expenses;
+            }
+            
+            return expenses.filter(expense => {
+                const expenseDate = new Date(expense.date);
+                return expenseDate >= startDate && expenseDate <= endDate;
+            });
+        }
+
+        // Gruppera utgifter per kategori
+        function groupExpensesByCategory(filteredExpenses) {
+            const grouped = {};
+            
+            filteredExpenses.forEach(expense => {
+                if (!grouped[expense.category]) {
+                    grouped[expense.category] = {
+                        category: expense.category,
+                        total: 0,
+                        count: 0,
+                        expenses: []
+                    };
+                }
+                
+                grouped[expense.category].total += expense.amount;
+                grouped[expense.category].count += 1;
+                grouped[expense.category].expenses.push(expense);
+            });
+            
+            // Konvertera till array och sortera efter totalbelopp (högst först)
+            return Object.values(grouped).sort((a, b) => b.total - a.total);
+        }
+
+        // Hämta periodtext för visning
+        function getPeriodText() {
+            const now = new Date();
+            
+            switch (currentFilter) {
+                case 'week':
+                    return 'Denna vecka';
+                case 'month':
+                    return now.toLocaleDateString('sv-SE', { month: 'long', year: 'numeric' });
+                case 'last30':
+                    return 'Senaste 30 dagarna';
+                case 'custom':
+                    if (customDateRange.start && customDateRange.end) {
+                        const start = new Date(customDateRange.start);
+                        const end = new Date(customDateRange.end);
+                        return `${start.toLocaleDateString('sv-SE')} - ${end.toLocaleDateString('sv-SE')}`;
+                    }
+                    return 'Anpassat period';
+                default:
+                    return 'Alla utgifter';
+            }
+        }
+
+        // Formatera belopp till svensk valuta
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('sv-SE', {
+                style: 'decimal',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            }).format(amount) + ' kr';
+        }
+
+        // ===== UI-FUNKTIONER (UPPDATERADE) =====
+
+        // Rendera utgiftslistan
+        function renderExpensesList() {
+            const container = document.getElementById('expenses-tab');
+            
+            if (expenses.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🛒💰</div>
+                        <h3>Inga utgifter ännu</h3>
+                        <p>Börja spåra dina utgifter genom att trycka på <span class="empty-state-highlight">+</span> knappen.</p>
+                        <p>All data sparas automatiskt lokalt i din webbläsare.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const listHtml = `
+                <div class="expenses-list">
+                    ${expenses.map(expense => createExpenseItemHtml(expense)).join('')}
+                </div>
+            `;
+            
+            container.innerHTML = listHtml;
+        }
+
+        // Skapa HTML för en utgift
+        function createExpenseItemHtml(expense) {
+            const formattedDate = formatDateForDisplay(expense.date);
+            const formattedAmount = formatCurrency(expense.amount);
+            
+            return `
+                <div class="expense-item" data-expense-id="${expense.id}">
+                    <div class="expense-summary" onclick="toggleExpenseActions(${expense.id})">
+                        <div class="expense-info">
+                            <div class="expense-category">${escapeHtml(expense.category)}</div>
+                            <div class="expense-date">${formattedDate}</div>
+                        </div>
+                        <div class="expense-amount">${formattedAmount}</div>
+                    </div>
+                    <div class="expense-actions">
+                        <div class="action-buttons">
+                            <button class="action-btn edit" onclick="editExpense(${expense.id})">
+                                ✏️ Redigera
+                            </button>
+                            <button class="action-btn delete" onclick="showDeleteConfirmation(${expense.id})">
+                                🗑️ Radera
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Formatera datum för visning
+        function formatDateForDisplay(dateString) {
+            const date = new Date(dateString + 'T00:00:00');
+            const today = new Date();
+            const yesterday = new Date(today);
+            yesterday.setDate(yesterday.getDate() - 1);
+            
+            // Kontrollera om det är idag
+            if (date.toDateString() === today.toDateString()) {
+                return 'Idag';
+            }
+            
+            // Kontrollera om det är igår
+            if (date.toDateString() === yesterday.toDateString()) {
+                return 'Igår';
+            }
+            
+            // Använd svenskt datumformat
+            return date.toLocaleDateString('sv-SE', {
+                day: 'numeric',
+                month: 'short',
+                year: date.getFullYear() !== today.getFullYear() ? 'numeric' : undefined
+            });
+        }
+
+        // Escape HTML för säkerhet
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Växla visa/dölj åtgärdsknappar för utgift
+        function toggleExpenseActions(expenseId) {
+            // Stäng alla andra expanderade utgifter först
+            document.querySelectorAll('.expense-item.expanded').forEach(item => {
+                if (parseInt(item.dataset.expenseId) !== expenseId) {
+                    item.classList.remove('expanded');
+                }
+            });
+            
+            // Växla den klickade utgiften
+            const expenseItem = document.querySelector(`[data-expense-id="${expenseId}"]`);
+            if (expenseItem) {
+                expenseItem.classList.toggle('expanded');
+            }
+        }
+
+        // Redigera utgift
+        function editExpense(expenseId) {
+            const expense = getExpenseById(expenseId);
+            if (!expense) {
+                alert('Kunde inte hitta utgiften att redigera.');
+                return;
+            }
+            
+            // Sätt redigeringsläge
+            currentEditingExpense = expense;
+            
+            // Fyll i formuläret med befintlig data
+            document.getElementById('expense-date').value = expense.date;
+            document.getElementById('expense-category').value = expense.category;
+            document.getElementById('expense-amount').value = expense.amount.toString();
+            
+            // Uppdatera modal-titel och knapptext
+            document.querySelector('.modal-header h3').textContent = 'Redigera utgift';
+            document.querySelector('.btn-primary').textContent = 'Uppdatera utgift';
+            
+            // Visa modal
+            const overlay = document.getElementById('modal-overlay');
+            const modal = document.getElementById('expense-modal');
+            
+            overlay.classList.add('active');
+            setTimeout(() => {
+                modal.classList.add('active');
+            }, 50);
+            
+            // Fokusera på kategori-fältet
+            setTimeout(() => {
+                document.getElementById('expense-category').focus();
+                document.getElementById('expense-category').select();
+            }, 400);
+        }
+
+        // Visa bekräftelsedialog för radering
+        function showDeleteConfirmation(expenseId) {
+            const expense = getExpenseById(expenseId);
+            if (!expense) {
+                alert('Kunde inte hitta utgiften att radera.');
+                return;
+            }
+            
+            expenseToDelete = expense;
+            
+            // Uppdatera dialogtext med utgiftsinfo
+            const dialogBody = document.querySelector('.confirm-dialog-body p');
+            dialogBody.innerHTML = `
+                Är du säker på att du vill radera denna utgift?<br><br>
+                <strong>${escapeHtml(expense.category)}</strong><br>
+                ${formatDateForDisplay(expense.date)} - ${formatCurrency(expense.amount)}<br><br>
+                Denna åtgärd kan inte ångras.
+            `;
+            
+            // Visa bekräftelsedialog
+            const overlay = document.getElementById('confirm-overlay');
+            const dialog = document.getElementById('confirm-dialog');
+            
+            overlay.classList.add('active');
+            setTimeout(() => {
+                dialog.classList.add('active');
+            }, 50);
+        }
+
+        // Stäng bekräftelsedialog
+        function closeConfirmDialog() {
+            const overlay = document.getElementById('confirm-overlay');
+            const dialog = document.getElementById('confirm-dialog');
+            
+            dialog.classList.remove('active');
+            setTimeout(() => {
+                overlay.classList.remove('active');
+                expenseToDelete = null;
+            }, 300);
+        }
+
+        // Bekräfta och radera utgift
+        function confirmDeleteExpense() {
+            if (!expenseToDelete) {
+                closeConfirmDialog();
+                return;
+            }
+            
+            const success = deleteExpense(expenseToDelete.id);
+            
+            if (success) {
+                // Uppdatera UI
+                renderExpensesList();
+                updateMonthlyTotal();
+                
+                // Stäng alla expanderade utgifter
+                document.querySelectorAll('.expense-item.expanded').forEach(item => {
+                    item.classList.remove('expanded');
+                });
+                
+                console.log('Utgift raderad:', expenseToDelete);
+            } else {
+                alert('Kunde inte radera utgiften. Försök igen.');
+            }
+            
+            closeConfirmDialog();
+        }
+
+        // Rendera sammanfattningsvy
+        function renderSummaryView() {
+            const container = document.getElementById('summary-tab');
+            const filteredExpenses = getExpensesForCurrentFilter();
+            const categoryGroups = groupExpensesByCategory(filteredExpenses);
+            const totalAmount = filteredExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+            const periodText = getPeriodText();
+            
+            if (filteredExpenses.length === 0) {
+                container.innerHTML = `
+                    <div class="summary-content">
+                        ${createFilterSectionHtml()}
+                        <div class="summary-empty">
+                            <div class="summary-empty-icon">📊</div>
+                            <h3>Inga utgifter för vald period</h3>
+                            <p>Välj en annan tidsperiod eller lägg till några utgifter.</p>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            const maxAmount = categoryGroups.length > 0 ? categoryGroups[0].total : 0;
+            
+            container.innerHTML = `
+                <div class="summary-content">
+                    ${createFilterSectionHtml()}
+                    
+                    <div class="summary-stats">
+                        <h3>Total utgift</h3>
+                        <div class="summary-total">${formatCurrency(totalAmount)}</div>
+                        <div class="summary-period">${periodText}</div>
+                    </div>
+                    
+                    <div class="categories-list">
+                        <div class="categories-header">
+                            Utgifter per kategori
+                        </div>
+                        ${categoryGroups.map(group => createCategoryItemHtml(group, totalAmount)).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Skapa HTML för filtersektionen
+        function createFilterSectionHtml() {
+            return `
+                <div class="filter-section">
+                    <div class="filter-title">Välj tidsperiod</div>
+                    <div class="filter-buttons">
+                        <button class="filter-btn ${currentFilter === 'month' ? 'active' : ''}" onclick="setFilter('month')">
+                            Denna månad
+                        </button>
+                        <button class="filter-btn ${currentFilter === 'week' ? 'active' : ''}" onclick="setFilter('week')">
+                            Denna vecka
+                        </button>
+                        <button class="filter-btn ${currentFilter === 'last30' ? 'active' : ''}" onclick="setFilter('last30')">
+                            Senaste 30 dagar
+                        </button>
+                        <button class="filter-btn ${currentFilter === 'custom' ? 'active' : ''}" onclick="setFilter('custom')">
+                            Anpassat intervall
+                        </button>
+                    </div>
+                    <div class="custom-date-range ${currentFilter === 'custom' ? 'show' : ''}" id="custom-date-range">
+                        <input 
+                            type="date" 
+                            class="date-input" 
+                            id="start-date"
+                            value="${customDateRange.start}"
+                            onchange="updateCustomDateRange()"
+                            placeholder="Från datum"
+                        >
+                        <input 
+                            type="date" 
+                            class="date-input" 
+                            id="end-date"
+                            value="${customDateRange.end}"
+                            onchange="updateCustomDateRange()"
+                            placeholder="Till datum"
+                        >
+                    </div>
+                </div>
+            `;
+        }
+
+        // Skapa HTML för kategoripost
+        function createCategoryItemHtml(group, maxAmount) {
+            // Beräkna procent av TOTALEN istället för relativt till största kategorin
+            const filteredExpenses = getExpensesForCurrentFilter();
+            const totalAmount = filteredExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+            const percentage = totalAmount > 0 ? (group.total / totalAmount) * 100 : 0;
+            const transactionText = group.count === 1 ? 'transaktion' : 'transaktioner';
+            
+            return `
+                <div class="category-item">
+                    <div class="category-info">
+                        <div class="category-name">${escapeHtml(group.category)}</div>
+                        <div class="category-count">${group.count} ${transactionText}</div>
+                        <div class="category-bar">
+                            <div class="category-bar-fill" style="width: ${percentage}%"></div>
+                        </div>
+                        <div class="category-percentage">${percentage.toFixed(1)}% av totalen</div>
+                    </div>
+                    <div class="category-amount">${formatCurrency(group.total)}</div>
+                </div>
+            `;
+        }
+
+        // Sätt filter
+        function setFilter(filterType) {
+            currentFilter = filterType;
+            
+            // Om anpassat filter, sätt standarddatum
+            if (filterType === 'custom' && (!customDateRange.start || !customDateRange.end)) {
+                const today = new Date();
+                const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+                
+                customDateRange.start = firstOfMonth.toISOString().split('T')[0];
+                customDateRange.end = today.toISOString().split('T')[0];
+            }
+            
+            renderSummaryView();
+            console.log('Filter ändrat till:', filterType);
+        }
+
+        // Uppdatera anpassat datumintervall
+        function updateCustomDateRange() {
+            const startDate = document.getElementById('start-date').value;
+            const endDate = document.getElementById('end-date').value;
+            
+            customDateRange.start = startDate;
+            customDateRange.end = endDate;
+            
+            // Uppdatera vyn om båda datum är inställda
+            if (startDate && endDate) {
+                renderSummaryView();
+            }
+            
+            console.log('Anpassat datumintervall uppdaterat:', customDateRange);
+        }
+
+        // ===== MENY OCH EXPORTFUNKTIONER =====
+
+        // Visa/dölj meny (förbättrad)
+        function toggleMenu() {
+            console.log('Toggle menu anropad');
+            const dropdown = document.getElementById('menu-dropdown');
+            const overlay = document.getElementById('menu-overlay');
+            
+            if (!dropdown || !overlay) {
+                console.error('Meny-element hittades inte:', {dropdown: !!dropdown, overlay: !!overlay});
+                return;
+            }
+            
+            if (dropdown.classList.contains('show')) {
+                console.log('Stänger meny');
+                closeMenu();
+            } else {
+                console.log('Öppnar meny');
+                dropdown.classList.add('show');
+                overlay.classList.add('show');
+            }
+        }
+
+        // Stäng meny (förbättrad)
+        function closeMenu() {
+            console.log('Stänger meny');
+            const dropdown = document.getElementById('menu-dropdown');
+            const overlay = document.getElementById('menu-overlay');
+            
+            if (dropdown) dropdown.classList.remove('show');
+            if (overlay) overlay.classList.remove('show');
+        }
+
+        // Exportera data till CSV (förbättrad version)
+        function exportDataToCSV() {
+            try {
+                console.log('Startar CSV-export...');
+                closeMenu();
+                
+                if (expenses.length === 0) {
+                    alert('Det finns inga utgifter att exportera.');
+                    return;
+                }
+                
+                // Skapa CSV-innehåll med BOM för svensk teckenuppsättning
+                const BOM = '\uFEFF'; // UTF-8 BOM för Excel-kompatibilitet
+                let csvContent = BOM + 'Datum,Kategori,Belopp\n';
+                
+                // Sortera utgifter efter datum (äldst först för CSV)
+                const sortedExpenses = [...expenses].sort((a, b) => new Date(a.date) - new Date(b.date));
+                console.log('Sorterade utgifter för export:', sortedExpenses.length);
+                
+                sortedExpenses.forEach(expense => {
+                    // Escape kommatecken och citattecken i kategorier
+                    const escapedCategory = `"${expense.category.replace(/"/g, '""')}"`;
+                    const formattedAmount = expense.amount.toFixed(2).replace('.', ','); // Svensk decimalformat
+                    
+                    csvContent += `${expense.date},${escapedCategory},${formattedAmount}\n`;
+                });
+                
+                console.log('CSV-innehåll skapat, storlek:', csvContent.length, 'tecken');
+                
+                // Skapa och ladda ner filen
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                
+                // Skapa filnamn med datum
+                const today = new Date();
+                const dateString = today.toISOString().split('T')[0]; // YYYY-MM-DD format
+                const filename = `utgifter_${dateString}.csv`;
+                
+                console.log('Skapar nedladdning:', filename);
+                
+                // Ladda ner filen
+                if (link.download !== undefined) {
+                    const url = URL.createObjectURL(blob);
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', filename);
+                    link.style.visibility = 'hidden';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                    
+                    console.log('Nedladdning startad');
+                    
+                    // Visa bekräftelse
+                    setTimeout(() => {
+                        alert(`Utgifter exporterade till ${filename}\n\nFilen innehåller ${expenses.length} utgifter och kan öppnas i Excel eller liknande program.`);
+                    }, 100);
+                    
+                    console.log('CSV exporterad:', filename, expenses.length, 'utgifter');
+                } else {
+                    throw new Error('Webbläsaren stöder inte filnedladdning');
+                }
+                
+            } catch (error) {
+                console.error('Fel vid CSV-export:', error);
+                alert('Kunde inte exportera data. Försök igen eller använd en annan webbläsare.\n\nFelmeddelande: ' + error.message);
+            }
+        }
+
+        // Visa avancerad bekräftelsedialog för rensa data
+        function showAdvancedClearDataDialog() {
+            closeMenu();
+            
+            // Uppdatera antal utgifter i dialogen
+            document.getElementById('expense-count').textContent = expenses.length;
+            
+            // Visa dialogen
+            const overlay = document.getElementById('advanced-confirm-overlay');
+            const dialog = document.getElementById('advanced-confirm-dialog');
+            
+            overlay.classList.add('active');
+            setTimeout(() => {
+                dialog.classList.add('active');
+            }, 50);
+        }
+
+        // Stäng avancerad bekräftelsedialog
+        function closeAdvancedConfirmDialog() {
+            const overlay = document.getElementById('advanced-confirm-overlay');
+            const dialog = document.getElementById('advanced-confirm-dialog');
+            
+            dialog.classList.remove('active');
+            setTimeout(() => {
+                overlay.classList.remove('active');
+            }, 300);
+        }
+
+        // Bekräfta och rensa all data (avancerad version)
+        function confirmAdvancedClearData() {
+            try {
+                // Rensa all data
+                const expenseCount = expenses.length;
+                expenses = [];
+                customCategories = [...DEFAULT_CATEGORIES];
+                
+                // Ta bort från localStorage
+                localStorage.removeItem('expenseData');
+                localStorage.removeItem('customCategories');
+                
+                // Uppdatera UI
+                renderExpensesList();
+                renderSummaryView();
+                updateMonthlyTotal();
+                
+                // Stäng dialog
+                closeAdvancedConfirmDialog();
+                
+                // Visa bekräftelse
+                setTimeout(() => {
+                    alert(`All data har raderats!\n\n• ${expenseCount} utgifter raderade\n• Kategorier återställda till standard\n• localStorage rensad`);
+                }, 500);
+                
+                console.log('All data rensad - utgifter:', expenseCount);
+                
+            } catch (error) {
+                console.error('Fel vid rensning av data:', error);
+                alert('Ett fel uppstod vid rensning av data. Försök igen.');
+            }
+        }
+
+        // Växla mellan flikar
+        function switchTab(tabName) {
+            // Ta bort active från alla flikar
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+
+            // Aktivera vald flik
+            event.target.classList.add('active');
+            document.getElementById(tabName + '-tab').classList.add('active');
+
+            // Hantera plusknapp-synlighet
+            if (tabName === 'summary') {
+                document.body.classList.add('summary-active');
+                renderSummaryView(); // Uppdatera sammanfattning när fliken visas
+            } else {
+                document.body.classList.remove('summary-active');
+            }
+        }
+
+        // Modal-funktioner
+        function openAddExpenseForm() {
+            currentEditingExpense = null;
+            resetExpenseForm();
+            
+            // Sätt dagens datum som standard
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('expense-date').value = today;
+            
+            // Uppdatera modal-titel
+            document.querySelector('.modal-header h3').textContent = 'Lägg till utgift';
+            document.querySelector('.btn-primary').textContent = 'Spara utgift';
+            
+            // Visa modal med animation
+            const overlay = document.getElementById('modal-overlay');
+            const modal = document.getElementById('expense-modal');
+            
+            overlay.classList.add('active');
+            setTimeout(() => {
+                modal.classList.add('active');
+            }, 50);
+            
+            // Fokusera på kategori-fältet
+            setTimeout(() => {
+                document.getElementById('expense-category').focus();
+            }, 400);
+        }
+
+        function closeAddExpenseForm() {
+            const overlay = document.getElementById('modal-overlay');
+            const modal = document.getElementById('expense-modal');
+            
+            // Animera ut modal
+            modal.classList.remove('active');
+            setTimeout(() => {
+                overlay.classList.remove('active');
+                resetExpenseForm();
+            }, 400);
+        }
+
+        function closeModal(event) {
+            // Stäng endast om man klickar på overlay (ej på modal själv)
+            if (event.target === event.currentTarget) {
+                closeAddExpenseForm();
+            }
+        }
+
+        function resetExpenseForm() {
+            document.getElementById('expense-form').reset();
+            hideCategoryDropdown();
+            currentEditingExpense = null;
+        }
+
+        // Kategori autocomplete-funktioner (fixad version)
+        function handleCategoryInput(event) {
+            const input = event.target;
+            const value = input.value.toLowerCase().trim();
+            const dropdown = document.getElementById('category-dropdown');
+            
+            console.log('Input värde:', value); // Behåll för debugging
+            
+            if (value.length === 0) {
+                showAllCategories();
+                showCategoryDropdown();
+                return;
+            }
+            
+            // Filtrera kategorier som BÖRJAR med inmatade tecken
+            const filteredCategories = customCategories.filter(category => 
+                category.toLowerCase().startsWith(value)
+            );
+            
+            console.log('Filtrerade kategorier:', filteredCategories);
+            
+            // Sortera så att exakta matchningar kommer först
+            filteredCategories.sort((a, b) => {
+                const aLower = a.toLowerCase();
+                const bLower = b.toLowerCase();
+                
+                // Exakt match kommer först
+                if (aLower === value && bLower !== value) return -1;
+                if (bLower === value && aLower !== value) return 1;
+                
+                // Annars alfabetisk ordning
+                return aLower.localeCompare(bLower, 'sv');
+            });
+            
+            displayCategories(filteredCategories);
+            showCategoryDropdown();
+        }
+
+        function showCategoryDropdown() {
+            console.log('Visar category dropdown');
+            const dropdown = document.getElementById('category-dropdown');
+            if (dropdown) {
+                // Visa alla kategorier om inget filter är aktivt
+                const categoryInput = document.getElementById('expense-category');
+                if (categoryInput && categoryInput.value.trim().length === 0) {
+                    showAllCategories();
+                }
+                dropdown.classList.add('show');
+                console.log('Dropdown visad med', dropdown.children.length, 'alternativ');
+            } else {
+                console.error('Dropdown element hittades inte');
+            }
+        }
+
+        function hideCategoryDropdown() {
+            // Liten delay för att hantera klick på kategorier
+            setTimeout(() => {
+                const dropdown = document.getElementById('category-dropdown');
+                if (dropdown) {
+                    dropdown.classList.remove('show');
+                }
+            }, 150);
+        }
+
+        function showAllCategories() {
+            // Sortera kategorier alfabetiskt på svenska
+            const sortedCategories = [...customCategories].sort((a, b) => 
+                a.localeCompare(b, 'sv')
+            );
+            displayCategories(sortedCategories);
+        }
+
+        function displayCategories(categories) {
+            const dropdown = document.getElementById('category-dropdown');
+            if (!dropdown) {
+                console.error('Dropdown element hittades inte!');
+                return;
+            }
+            
+            dropdown.innerHTML = '';
+            
+            categories.forEach(category => {
+                const option = document.createElement('div');
+                option.className = 'category-option';
+                option.textContent = category;
+                
+                // Använd mousedown istället för click för bättre hantering
+                option.addEventListener('mousedown', function(e) {
+                    e.preventDefault(); // Förhindra blur-event
+                    selectCategory(category);
+                });
+                
+                dropdown.appendChild(option);
+            });
+            
+            console.log('Dropdown uppdaterad med', categories.length, 'kategorier');
+        }
+
+        function selectCategory(category) {
+            const categoryInput = document.getElementById('expense-category');
+            const amountInput = document.getElementById('expense-amount');
+            
+            if (categoryInput) {
+                categoryInput.value = category;
+                hideCategoryDropdown();
+                
+                // Fokusera på belopp-fältet
+                if (amountInput) {
+                    setTimeout(() => amountInput.focus(), 200);
+                }
+            }
+        }
+
+        // Spara utgift (uppdaterad med riktig datahantering)
+        function saveExpense(event) {
+            event.preventDefault();
+            
+            const date = document.getElementById('expense-date').value;
+            const category = document.getElementById('expense-category').value.trim();
+            const amount = parseFloat(document.getElementById('expense-amount').value);
+            
+            // Validera data
+            const validationErrors = validateExpenseData(date, category, amount);
+            if (validationErrors.length > 0) {
+                alert('Fel i formuläret:\n' + validationErrors.join('\n'));
+                return;
+            }
+            
+            // Lägg till ny kategori om den inte finns
+            if (!customCategories.includes(category)) {
+                customCategories.push(category);
+                console.log('Ny kategori tillagd:', category);
+            }
+            
+            // Spara utgift
+            const expenseData = {
+                date: date,
+                category: category,
+                amount: amount
+            };
+            
+            const success = saveExpenseToData(expenseData);
+            
+            if (success) {
+                // Uppdatera UI
+                renderExpensesList();
+                updateMonthlyTotal();
+                
+                // Subtil visuell feedback - ingen alert
+                console.log(currentEditingExpense ? 'Utgift uppdaterad' : 'Utgift sparad');
+                
+                closeAddExpenseForm();
+            } else {
+                alert('Kunde inte spara utgiften. Försök igen.');
+            }
+        }
+
+        // Uppdatera månadssumma (nu med riktig data)
+        function updateMonthlyTotal() {
+            const total = calculateMonthlyTotal();
+            const totalElement = document.querySelector('.monthly-total .amount');
+            totalElement.textContent = formatCurrency(total);
+        }
+
+        // Rensa all data
+        function clearAllData() {
+            // Denna funktion behålls för bakåtkompatibilitet men använder nu den avancerade dialogen
+            showAdvancedClearDataDialog();
+        }
+
+        // Placeholder för meny-funktionalitet (ersatt med riktig funktionalitet)
+        function toggleMenu_old() {
+            console.log('Gammal meny-funktion - nu ersatt med riktig meny');
+            toggleMenu();
+        }
+
+        // Initiera appen (förenklad)
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Utgiftsspårare startar...');
+            
+            // Ladda sparad data
+            loadDataFromStorage();
+            
+            // Uppdatera UI
+            renderExpensesList();
+            renderSummaryView();
+            updateMonthlyTotal();
+            
+            // ESC-tangent för att stänga modaler
+            document.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape') {
+                    closeAddExpenseForm();
+                    closeConfirmDialog();
+                }
+            });
+
+            console.log('✅ App startad med', expenses.length, 'utgifter');
+        });
+
+        // Visa/dölj meny
+        function toggleMenu() {
+            const dropdown = document.getElementById('menu-dropdown');
+            const overlay = document.getElementById('menu-overlay');
+            
+            if (dropdown.classList.contains('show')) {
+                closeMenu();
+            } else {
+                dropdown.classList.add('show');
+                overlay.classList.add('show');
+            }
+        }
+
+        // Stäng meny
+        function closeMenu() {
+            const dropdown = document.getElementById('menu-dropdown');
+            const overlay = document.getElementById('menu-overlay');
+            if (dropdown) dropdown.classList.remove('show');
+            if (overlay) overlay.classList.remove('show');
+        }
+
+        // Debug-funktioner (förenklade)
+        window.debugExpenses = function() {
+            console.log('=== DEBUG INFO ===');
+            console.log('Antal utgifter:', expenses.length);
+            console.log('Utgifter:', expenses);
+            console.log('Kategorier:', customCategories);
+            console.log('Månadssumma:', formatCurrency(calculateMonthlyTotal()));
+        };
+        
+        // Test meny-funktioner direkt
+        window.testExport = function() {
+            console.log('Testar export...');
+            handleExportClick();
+        };
+        
+        window.testClearData = function() {
+            console.log('Testar rensa data...');
+            handleClearDataClick();
+        };
+    </script>
+</body>
+</html>
